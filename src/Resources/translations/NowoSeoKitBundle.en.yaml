@@ -141,3 +141,10 @@ nowo_seo_surface:
     open_graph_image:
         label: 'Open Graph image'
         placeholder: '/og.png or https://…'
+settings:
+    seo_kit:
+        label: 'SEO Kit settings'
+        intro: 'The document title template. Leave the field empty to use the bundle configuration.'
+        title_template: 'Title template'
+        title_template_help: 'Placeholders: {title} (required), {site_name}, {separator}. At most 200 characters; markup is shown as text.'
+        title_template_invalid: 'Use {title} and, if you like, {site_name} and {separator}, and no other placeholder.'

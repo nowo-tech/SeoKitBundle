@@ -141,3 +141,10 @@ nowo_seo_surface:
     open_graph_image:
         label: 'Open Graph-afbeelding'
         placeholder: '/og.png of https://…'
+settings:
+    seo_kit:
+        label: 'SEO Kit-instellingen'
+        intro: 'Het sjabloon van de documenttitel. Laat leeg voor de bundleconfiguratie.'
+        title_template: 'Titelsjabloon'
+        title_template_help: 'Plaatshouders: {title} (verplicht), {site_name}, {separator}. Maximaal 200 tekens; opmaak wordt als tekst getoond.'
+        title_template_invalid: 'Gebruik {title} en eventueel {site_name} en {separator}, en geen andere plaatshouder.'

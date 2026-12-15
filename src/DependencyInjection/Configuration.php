@@ -37,6 +37,27 @@ final class Configuration implements ConfigurationInterface
     /** Security attributes that grant anonymous users: refused in security.access_roles. */
     public const PUBLIC_ATTRIBUTES = ['PUBLIC_ACCESS', 'IS_AUTHENTICATED_ANONYMOUSLY'];
 
+    /**
+     * 1.26 (REQ-RUNTIME-004): where the runtime settings (defaults.title_template) come from. Env-only: compile-time
+     * wiring.
+     */
+    private function addRuntimeSettingsNode(ArrayNodeDefinition $root): void
+    {
+        $root->children()
+            ->arrayNode('runtime_settings')
+                ->info('1.26 (REQ-RUNTIME-004): where the runtime settings (defaults.title_template) come from. Env-only: compile-time wiring.')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->enumNode('source')
+                        ->info('config = the bundle configuration and env, the 1.25 behaviour; instance_settings = the "seo_kit" section of nowo-tech/instance-settings-bundle over the bundle configuration. A host can also alias SeoKitConfigProviderInterface to its own provider.')
+                        ->values(['config', 'instance_settings'])
+                        ->defaultValue('config')
+                    ->end()
+                ->end()
+            ->end()
+        ->end();
+    }
+
     /** brand.mode values (spec 220 S6). */
     public const BRAND_AUTO = 'auto';
 
@@ -87,6 +108,7 @@ final class Configuration implements ConfigurationInterface
         $this->addWebUiNode($root);
         $this->addSecurityNode($root);
         $this->addLegacyAdminNode($root);
+        $this->addRuntimeSettingsNode($root);
 
         return $treeBuilder;
     }

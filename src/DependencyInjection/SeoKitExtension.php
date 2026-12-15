@@ -7,6 +7,8 @@ namespace Nowo\SeoKitBundle\DependencyInjection;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use InvalidArgumentException;
 use Nowo\Brand\Contract\BrandProviderInterface;
+use Nowo\InstanceSettingsBundle\NowoInstanceSettingsBundle;
+use Nowo\InstanceSettingsBundle\Settings\InstanceSettingsInterface;
 use Nowo\SeoKitBundle\Brand\SeoKitBrand;
 use Nowo\SeoKitBundle\Command\SeoAuditCommand;
 use Nowo\SeoKitBundle\Controller\Admin\SeoSiteSettingsController;
@@ -57,6 +59,10 @@ use Nowo\SeoKitBundle\Service\SeoSurfaceStoreInterface;
 use Nowo\SeoKitBundle\Service\SiteIndexabilityProviderInterface;
 use Nowo\SeoKitBundle\Service\SitemapEntryProviderInterface;
 use Nowo\SeoKitBundle\Service\SitemapUrlProviderInterface;
+use Nowo\SeoKitBundle\Settings\ConfiguredSeoKitConfigProvider;
+use Nowo\SeoKitBundle\Settings\InstanceSettingsSeoKitConfigProvider;
+use Nowo\SeoKitBundle\Settings\SeoKitConfigProviderInterface;
+use Nowo\SeoKitBundle\Settings\SeoKitRuntimeSettingsSection;
 use Nowo\SeoKitBundle\Ui\SeoKitAreaNav;
 use Nowo\SeoKitBundle\Ui\SeoKitPages;
 use Nowo\TransactionDoctrine\Symfony\Conflict\ConflictResponsePolicy;
@@ -94,6 +100,14 @@ use function trim;
  */
 final class SeoKitExtension extends Extension implements PrependExtensionInterface
 {
+    /**
+     * @param string $instanceSettingsInterface InstanceSettings interface to probe (tests pass another one)
+     */
+    public function __construct(
+        private readonly string $instanceSettingsInterface = InstanceSettingsInterface::class,
+    ) {
+    }
+
     public function load(array $configs, ContainerBuilder $container): void
     {
         $config             = $this->processConfiguration(new Configuration(), $configs);
@@ -113,6 +127,9 @@ final class SeoKitExtension extends Extension implements PrependExtensionInterfa
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yaml');
         $this->registerBrand($container, $config['brand']);
+        /** @var array{source: string} $runtimeSettings */
+        $runtimeSettings = $config['runtime_settings'];
+        $this->registerConfigProvider($container, $runtimeSettings['source']);
 
         $container->registerForAutoconfiguration(SeoDefaultsProviderInterface::class)
             ->addTag('nowo_seo_kit.defaults_provider');
@@ -352,6 +369,29 @@ final class SeoKitExtension extends Extension implements PrependExtensionInterfa
                 ],
             ],
         ]);
+    }
+
+    /**
+     * 1.26 (REQ-RUNTIME-004): the settings port. {@see ConfiguredSeoKitConfigProvider} overrides nothing; with
+     * `runtime_settings.source: instance_settings` the Instance Settings provider and its `seo_kit` section are
+     * registered instead. The alias is set here, so a host alias in its own services wins.
+     */
+    private function registerConfigProvider(ContainerBuilder $container, string $source): void
+    {
+        $container->setDefinition(ConfiguredSeoKitConfigProvider::class, new Definition(ConfiguredSeoKitConfigProvider::class));
+        $default = ConfiguredSeoKitConfigProvider::class;
+        if ($source === 'instance_settings') {
+            if (!interface_exists($this->instanceSettingsInterface)) {
+                throw new InvalidConfigurationException('nowo_seo_kit.runtime_settings.source is "instance_settings", but nowo-tech/instance-settings-bundle is not installed. Install and enable it, or use source "config".');
+            }
+            $container->setDefinition(InstanceSettingsSeoKitConfigProvider::class, new Definition(InstanceSettingsSeoKitConfigProvider::class, [
+                new Reference(InstanceSettingsInterface::class),
+                new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            ]));
+            $container->setDefinition(SeoKitRuntimeSettingsSection::class, (new Definition(SeoKitRuntimeSettingsSection::class))->addTag(NowoInstanceSettingsBundle::SECTION_TAG));
+            $default = InstanceSettingsSeoKitConfigProvider::class;
+        }
+        $container->setAlias(SeoKitConfigProviderInterface::class, $default)->setPublic(true);
     }
 
     /**

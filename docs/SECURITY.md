@@ -11,6 +11,7 @@
 - [Dependencies](#dependencies)
 - [Release security checklist (12.4.1)](#release-security-checklist-1241)
 - [Brand (spec 220 S6)](#brand-spec-220-s6)
+- [Runtime settings (REQ-RUNTIME-004)](#runtime-settings-req-runtime-004)
 - [AI security audit (REQ-SEC-004)](#ai-security-audit-req-sec-004)
 
 ## Reporting vulnerabilities
@@ -127,6 +128,10 @@ S6 has not run yet).
   SeoKit), so nothing is kept between requests in a FrankenPHP worker.
 - **Caching.** The brand is instance-wide (contract §1). A host whose provider varies per session or tenant must not
   let a shared cache store pages across those variations (same rule as any per-user head content).
+
+## Runtime settings (REQ-RUNTIME-004)
+
+Only one plain value can come from the database (1.26): the document title template. It is validated before use (at most 200 characters, no control character, `{title}` required, no placeholder other than `{title}`, `{site_name}` and `{separator}`), so a stored template cannot pull a route parameter or a runtime variable into the title, and markup in it is data: the head template prints the title escaped in `<title>`, `og:title` and `twitter:title` (covered by a test). Everything that controls indexing or access stays env-only and is never read from the database: `indexable`, `x_robots_tag`, `robots.*`, `base_url` (the canonical host), `security.*`, the admin API switches, persistence and mapping wiring. A defaults provider (the Doctrine site settings, a host provider) still wins over a stored value, as before. The bundle owns no secret and makes no outbound request. A store that cannot be read falls back to the configuration and logs the exception class only.
 
 ## AI security audit (REQ-SEC-004)
 

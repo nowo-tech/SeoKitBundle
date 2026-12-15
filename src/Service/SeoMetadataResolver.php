@@ -9,6 +9,7 @@ use Nowo\Brand\Contract\BrandAsset;
 use Nowo\SeoKitBundle\Attribute\Seo;
 use Nowo\SeoKitBundle\Brand\SeoKitBrand;
 use Nowo\SeoKitBundle\Model\SeoMetadata;
+use Nowo\SeoKitBundle\Settings\SeoKitConfigProviderInterface;
 use ReflectionClass;
 use ReflectionMethod;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -57,6 +58,8 @@ final readonly class SeoMetadataResolver
         #[AutowireIterator('nowo_seo_kit.defaults_provider')]
         private iterable $defaultsProviders = [],
         private ?SeoKitBrand $brand = null,
+        // 1.26 (REQ-RUNTIME-004): asked on every resolution for a stored title template; null = the configuration only.
+        private ?SeoKitConfigProviderInterface $settings = null,
     ) {
     }
 
@@ -71,7 +74,12 @@ final readonly class SeoMetadataResolver
         $locale           = (string) ($request->attributes->get('_locale') ?? $request->getLocale() ?: ($this->config['default_locale'] ?? 'en'));
         $defaults         = is_array($this->config['defaults'] ?? null) ? $this->config['defaults'] : [];
         $providersNoindex = false;
-        $defaults         = $this->mergeDefaultsProviders($defaults, $providersNoindex);
+        // A stored title template replaces `defaults.title_template`; the defaults providers below still win over it.
+        $storedTemplate = $this->settings?->current()->titleTemplate;
+        if ($storedTemplate !== null) {
+            $defaults['title_template'] = $storedTemplate;
+        }
+        $defaults = $this->mergeDefaultsProviders($defaults, $providersNoindex);
         // Spec 220 S6: the brand fills what the configuration and the defaults providers leave empty.
         $brand = $this->brand?->current();
         if ($brand instanceof Brand && $this->isBlank($defaults['site_name'] ?? null)) {

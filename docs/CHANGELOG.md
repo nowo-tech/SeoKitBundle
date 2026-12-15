@@ -53,6 +53,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Runtime settings through a provider port (REQ-RUNTIME-004, 1.26.0).** `Nowo\SeoKitBundle\Settings\SeoKitConfigProviderInterface::current(): SeoKitConfig` serves the document title template (`defaults.title_template`). `SeoMetadataResolver` asks it on every resolution (an optional trailing constructor argument), so a stored value applies to the next request without a cache clear or a worker restart. The default `ConfiguredSeoKitConfigProvider` overrides nothing (no change for a host that does not opt in). A `SeoDefaultsProviderInterface` that sets `title_template` (for example the Doctrine site settings) still wins over a stored value.
+- `runtime_settings.source: config|instance_settings` (env-only). `instance_settings` registers `InstanceSettingsSeoKitConfigProvider` and the `seo_kit` section of `nowo-tech/instance-settings-bundle` (`^1.25`, dev dependency and `suggest`, `conflict` `<1.25`); the build fails when it is chosen and the bundle is absent. A store that cannot be read falls back to the configuration and logs the exception class only.
+- `SeoKitConfig` validates the stored template: at most 200 characters, no control character, `{title}` required, and no placeholder other than `{title}`, `{site_name}` and `{separator}` (a stored template can never pull a route parameter or a runtime variable into the title); anything else is no override. Markup in a template is data: the title is printed escaped in `<title>`, `og:title` and `twitter:title` (tested).
+- `SeoKitSettings::SETTINGS` / `settings()` declare every configuration key (key, type, default, secret, env-only, class); a test keeps the list and the table in docs/CONFIGURATION.md in step with the configuration tree. Seven translations of the section labels.
+
 ## [1.25.1] - 2026-12-13
 
 ### Changed
