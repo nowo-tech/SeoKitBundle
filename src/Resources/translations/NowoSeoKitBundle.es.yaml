@@ -141,3 +141,10 @@ nowo_seo_surface:
     open_graph_image:
         label: 'Imagen Open Graph'
         placeholder: '/og.png o https://…'
+settings:
+    seo_kit:
+        label: 'Ajustes de SEO Kit'
+        intro: 'La plantilla del título del documento. Deja el campo vacío para usar la configuración del bundle.'
+        title_template: 'Plantilla del título'
+        title_template_help: 'Marcadores: {title} (obligatorio), {site_name}, {separator}. Máximo 200 caracteres; el marcado se muestra como texto.'
+        title_template_invalid: 'Usa {title} y, si quieres, {site_name} y {separator}, y ningún otro marcador.'

@@ -141,3 +141,10 @@ nowo_seo_surface:
     open_graph_image:
         label: 'Immagine Open Graph'
         placeholder: '/og.png o https://…'
+settings:
+    seo_kit:
+        label: 'Impostazioni SEO Kit'
+        intro: 'Il modello del titolo del documento. Lascia vuoto per usare la configurazione del bundle.'
+        title_template: 'Modello del titolo'
+        title_template_help: 'Segnaposto: {title} (obbligatorio), {site_name}, {separator}. Al massimo 200 caratteri; il markup è mostrato come testo.'
+        title_template_invalid: 'Usa {title} e, se vuoi, {site_name} e {separator}, e nessun altro segnaposto.'

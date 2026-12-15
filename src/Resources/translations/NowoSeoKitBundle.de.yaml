@@ -141,3 +141,10 @@ nowo_seo_surface:
     open_graph_image:
         label: 'Open-Graph-Bild'
         placeholder: '/og.png oder https://…'
+settings:
+    seo_kit:
+        label: 'SEO-Kit-Einstellungen'
+        intro: 'Die Vorlage des Dokumenttitels. Leeres Feld = Konfiguration des Bundles.'
+        title_template: 'Titelvorlage'
+        title_template_help: 'Platzhalter: {title} (erforderlich), {site_name}, {separator}. Höchstens 200 Zeichen; Markup wird als Text angezeigt.'
+        title_template_invalid: 'Verwende {title} und optional {site_name} und {separator}, sonst keinen Platzhalter.'

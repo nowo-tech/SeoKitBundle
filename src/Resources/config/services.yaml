@@ -27,6 +27,8 @@ services:
             $defaultsProviders: !tagged_iterator nowo_seo_kit.defaults_provider
             # Spec 220 S6: registered by SeoKitExtension only with brand.mode auto and nowo-tech/brand-contracts installed.
             $brand: '@?Nowo\SeoKitBundle\Brand\SeoKitBrand'
+            # 1.26 (REQ-RUNTIME-004): asked on every resolution; the extension aliases it (config or instance_settings).
+            $settings: '@Nowo\SeoKitBundle\Settings\SeoKitConfigProviderInterface'
 
     Nowo\SeoKitBundle\Service\SitemapGenerator:
         arguments:

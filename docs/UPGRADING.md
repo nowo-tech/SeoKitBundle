@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 1.26.0](#to-1260)
 - [To 1.25.1](#to-1251)
 - [To 1.25.0](#to-1250)
 - [To 1.24.3](#to-1243)
@@ -96,6 +97,24 @@
   - [Breaking changes](#breaking-changes-12)
 
 ## Unreleased
+
+## To 1.26.0
+
+From **1.25.1**: nothing to do. The new `runtime_settings.source` defaults to `config`, the 1.25 behaviour.
+
+To serve the document title template from the database:
+
+```bash
+composer require nowo-tech/instance-settings-bundle:^1.25
+```
+
+```yaml
+nowo_seo_kit:
+    runtime_settings:
+        source: instance_settings
+```
+
+Leave the field of the `seo_kit` settings section empty to keep `defaults.title_template`. A stored template must contain `{title}` and may use `{site_name}` and `{separator}` only; anything else is ignored. With `persistence.enabled` the Doctrine site settings (or any `SeoDefaultsProviderInterface` that sets `title_template`) still take precedence. Every other setting stays in the configuration (see [Runtime settings](CONFIGURATION.md#runtime-settings-req-runtime-004)). A host with its own store aliases `Nowo\SeoKitBundle\Settings\SeoKitConfigProviderInterface` to its service instead.
 
 ## To 1.25.1
 

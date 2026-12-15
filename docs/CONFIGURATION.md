@@ -23,6 +23,7 @@ Configuration root: `nowo_seo_kit` (alias `nowo_seo_kit`).
   - [Host layout and CSS stack](#host-layout-and-css-stack)
 - [security](#security)
   - [Host access_control](#host-access_control)
+- [Runtime settings (REQ-RUNTIME-004)](#runtime-settings-req-runtime-004)
 - [admin (deprecated)](#admin-deprecated)
 - [Web servers](#web-servers)
 
@@ -392,6 +393,208 @@ security:
         - { path: ^/admin/seo, roles: ROLE_ADMIN }       # web_ui.path_prefix (1.x paths: ^/settings/seo and ^/admin/seo/surfaces)
         - { path: ^/_nowo/seo/, roles: ROLE_ADMIN }      # JSON pencil API
 ```
+
+## Runtime settings (REQ-RUNTIME-004)
+
+Since 1.26 the document title template is served by one port,
+`Nowo\SeoKitBundle\Settings\SeoKitConfigProviderInterface::current(): SeoKitConfig`. `SeoMetadataResolver` asks it on
+every resolution, never when the container is built, so a value saved in the database applies to the next request
+without a cache clear or a worker restart (FrankenPHP worker mode, no kernel reset). `SeoKitConfig` validates every
+value: a provider is never trusted. The same list is exposed in code as `SeoKitSettings::SETTINGS` / `settings()`, and
+`SeoKitSettings::runtimeKeys()` lists the keys the port serves; a test keeps the table below in step with the
+configuration tree (every key is listed).
+
+`runtime_settings.source` (env-only, default `config`) selects the default provider: `config` overrides nothing (the
+1.25 behaviour), `instance_settings` serves the `seo_kit` section of `nowo-tech/instance-settings-bundle` (`^1.25`).
+The build fails when `instance_settings` is chosen and that bundle is absent. A host can also alias the port to its own
+provider.
+
+**Classification (REQ-RUNTIME-004 rule 6).** Only a plain display value is DB-capable. Everything that controls
+indexing, robots, the canonical host or access is env-only, as is compile-time wiring. The other display values of the
+`defaults` layer (site name, separator, Open Graph, Twitter, JSON-LD, verification) are already served by the existing
+`SeoDefaultsProviderInterface` layer (the Doctrine site settings, a host provider, the brand), so they are not
+duplicated in this port (class *provider*, owner question).
+
+### Served by the port (may come from the database)
+
+| Key | Type and range | Default | Secret | Env-only | An invalid value |
+| --- | --- | --- | --- | --- | --- |
+| `title_template` (configuration `defaults.title_template`) | string, at most 200 characters, `{title}` required, placeholders `{title}`, `{site_name}`, `{separator}` only | the configuration (`{title}{separator}{site_name}`) | no | no | no override |
+
+The stored template replaces `defaults.title_template`; a `SeoDefaultsProviderInterface` that sets `title_template`
+(for example the Doctrine site settings with `persistence.enabled`) still wins over it. Markup in a template is data:
+the title is printed escaped in `<title>`, `og:title` and `twitter:title`.
+
+### Every setting
+
+`Class`: *display* (DB-capable), *wiring*, *security*, *limit* or *provider* (a display value the defaults provider
+layer already serves). `Env-only` = read when the container is built, never from the database. The bundle owns no
+secret and makes no outbound request.
+
+| Key | Type | Default | Secret | Env-only | Class and why |
+| --- | --- | --- | --- | --- | --- |
+| `enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `indexable` | bool | `true` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `x_robots_tag.enabled` | bool | `false` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `default_locale` | string | `en` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `locales` | list | `[]` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `base_url` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `defaults.title` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.description` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.robots` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `defaults.canonical` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.keywords` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.author` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.site_name` | string | `""` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.title_separator` | string | ` \| ` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.title_template` | string | `{title}{separator}{site_name}` | no | **no** | display / business value (DB-capable) |
+| `defaults.canonical_enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `defaults.hreflang_enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `defaults.x_default_hreflang` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `defaults.verification.google` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.verification.bing` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.enabled` | bool | `true` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.type` | string | `website` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.image` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.image_width` | int | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.image_height` | int | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.image_alt` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.site_name` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.open_graph.locale_alternates` | list | `[]` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.twitter.enabled` | bool | `true` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.twitter.card` | enum | `summary_large_image` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.twitter.site` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.twitter.creator` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.twitter.image` | string | - | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.json_ld.enabled` | bool | `true` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.json_ld.organization` | mixed | `[]` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `defaults.json_ld.extra` | map | `[]` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `pages.*.title` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.description` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.robots` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `pages.*.canonical` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.keywords` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.author` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.path` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.controller` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.in_sitemap` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.sitemap_priority` | float | `0.8` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.sitemap_changefreq` | enum | `weekly` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.locales.*.title` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.locales.*.description` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.locales.*.robots` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `pages.*.locales.*.canonical` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.locales.*.keywords` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.locales.*.path` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.locales.*.og_image` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.type` | string | `website` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.image` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.image_width` | int | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.image_height` | int | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.image_alt` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.site_name` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.open_graph.locale_alternates` | list | `[]` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.twitter.enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.twitter.card` | enum | `summary_large_image` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.twitter.site` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.twitter.creator` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `pages.*.twitter.image` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.slug_parameter` | string | `slug` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.title_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.description_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.path_pattern` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.in_sitemap` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.sitemap_priority` | float | `0.6` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.sitemap_changefreq` | enum | `weekly` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.locales.*.path_pattern` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.locales.*.title_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.locales.*.description_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.title` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.description` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.robots` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `slug_routes.*.canonical` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.keywords` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.author` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.type` | string | `website` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.image` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.image_width` | int | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.image_height` | int | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.image_alt` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.site_name` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.open_graph.locale_alternates` | list | `[]` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.twitter.enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.twitter.card` | enum | `summary_large_image` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.twitter.site` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.twitter.creator` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slug_routes.*.twitter.image` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.title` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.description` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.robots` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `slugs.*.*.canonical` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.keywords` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.noindex` | bool | `false` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `slugs.*.*.in_sitemap` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.og_image` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.locales.*.title` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.locales.*.description` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.locales.*.path` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `slugs.*.*.locales.*.slug` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `sitemap.enabled` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `sitemap.path` | string | `/sitemap.xml` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `sitemap.include_static_pages` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `sitemap.include_configured_slugs` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `robots.enabled` | bool | `true` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.path` | string | `/robots.txt` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.user_agent` | string | `*` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.allow` | list | `["/"]` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.disallow` | list | `[]` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.groups.*.user_agent` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.groups.*.allow` | list | `[]` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.groups.*.disallow` | list | `[]` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `robots.sitemap_link` | bool | `true` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `templates.head` | string | `@NowoSeoKitBundle/seo/head.html.twig` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `templates.head_includes_title` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `page_head.open_graph_regions` | map | `{"es": "ES", "ca": "ES", "en": "GB", "pt": "PT", "fr": "FR", "it": "IT"}` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `brand.mode` | enum | `auto` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `brand.images` | bool | `false` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `persistence.enabled` | bool | `false` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `persistence.fallback_robots` | string | `index, follow` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `persistence.fallback_contact_email` | string | `""` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `persistence.fallback_site_name` | string | `""` | no | yes | display value already served by the existing defaults provider port (persistence, brand); not duplicated here (owner question) |
+| `persistence.register_audit_command` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `doctrine.entity_manager` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `doctrine.private_entity_manager` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `doctrine.table_name_prefix` | string | `nowo_seo_` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `doctrine.table_prefix` | string | `""` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `conflict_response.status` | int | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `conflict_response.retry_after` | int | - | no | yes | resource limit / timeout / throttle |
+| `conflict_response.commit_tracking` | enum | `bundle` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.enabled` | bool | `false` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.settings` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.surfaces` | bool | `true` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.path_prefix` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.layout_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.templates.settings` | string | `@NowoSeoKitBundle/admin/settings.html.twig` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.templates.surfaces_index` | string | `@NowoSeoKitBundle/admin/surfaces_index.html.twig` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.templates.surfaces_form` | string | `@NowoSeoKitBundle/admin/surfaces_form.html.twig` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.form_themes` | list | `["@NowoUiKit/form/nowo_ui_layout.html.twig"]` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `web_ui.api_enabled` | bool | `true` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `web_ui.api_csrf_protection` | bool | `true` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `security.access_roles` | list | `["ROLE_ADMIN"]` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `security.access_checker` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `security.allow_unauthenticated` | bool | `false` | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `admin.enabled` | bool | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `admin.settings` | bool | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `admin.surfaces` | bool | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `admin.role` | string | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `admin.settings_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `admin.surfaces_index_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `admin.surfaces_form_template` | string | - | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
+| `admin.api_enabled` | bool | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `admin.api_csrf_protection` | bool | - | no | yes | security control (indexing, robots, canonical host, who may edit) |
+| `runtime_settings.source` | enum | `config` | no | yes | compile-time wiring: whether a service, listener, route, mapping or class exists, or which one |
 
 ## admin (deprecated)
 
