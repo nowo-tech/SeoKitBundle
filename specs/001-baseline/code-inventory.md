@@ -2,7 +2,7 @@
 
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/seo-kit-bundle`  
-**Last audited**: 2026-11-16 (1.22 change events, 1.23-1.24 private entity manager and framework-free ports; 2026-10-30 admin UI on the UiKit page contract)
+**Last audited**: 2026-12-17 (1.26 runtime settings provider port; 2026-11-16: 1.22 change events, 1.23-1.24 private entity manager and framework-free ports; 2026-10-30 admin UI on the UiKit page contract)
 
 Every production artifact under `src/` is listed below.
 
@@ -118,6 +118,12 @@ Every production artifact under `src/` is listed below.
 | `Twig/SeoKitExtension.php` | Twig helpers | FR-SEO-006 |
 | `DependencyInjection/Compiler/CommitTrackingPass.php` | Commit tracking on the SeoKit connection only, or transaction-doctrine's ledger (1.25) | FR-SEO-018 |
 | `EventSubscriber/SeoKitConflictListener.php` | 409 + CONFLICT_001 / CONFLICT_002 on the bundle's routes (1.25) | FR-SEO-018 |
+| `Settings/SeoKitConfigProviderInterface.php` | Runtime settings port (title template) | FR-SEO-019 |
+| `Settings/SeoKitConfig.php` | Immutable validated effective runtime settings | FR-SEO-019 |
+| `Settings/SeoKitSettings.php` | Declared settings list (matches docs/CONFIGURATION.md) | FR-SEO-019 |
+| `Settings/ConfiguredSeoKitConfigProvider.php` | Default provider: bundle configuration only | FR-SEO-019 |
+| `Settings/InstanceSettingsSeoKitConfigProvider.php` | Provider over the `seo_kit` Instance Settings section | FR-SEO-019 |
+| `Settings/SeoKitRuntimeSettingsSection.php` | `seo_kit` Instance Settings section | FR-SEO-019 |
 
 ## Symfony config (`src/Resources/config/`)
 
@@ -152,10 +158,10 @@ Every production artifact under `src/` is listed below.
 
 | Category | Files | Mapped |
 | --- | ---: | ---: |
-| PHP classes | 108 | 108 |
+| PHP classes | 114 | 114 |
 | Symfony config | 3 | 3 |
 | Twig views | 4 | 4 |
 | Translations | 7 | 7 |
-| **Total production sources** | **122** | **122** |
+| **Total production sources** | **128** | **128** |
 
-Audit command (production count): `git ls-files src | wc -l` → **100** (2026-10-30).
+Audit command (production count): `git ls-files src | wc -l` → **128** (2026-12-17).
