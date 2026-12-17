@@ -130,7 +130,7 @@ make test-coverage
 ```
 
 - Tests: PHPUnit (`tests/Unit` + kernel integration in `tests/Integration`)
-- PHP: **100%** lines (2520/2520, `make test-coverage`). TS/JS: N/A. Python: N/A.
+- PHP: **100%** lines (3598/3598, `make test-coverage`). TS/JS: N/A. Python: N/A.
 
 ## License
 
