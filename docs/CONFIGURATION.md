@@ -24,6 +24,8 @@ Configuration root: `nowo_seo_kit` (alias `nowo_seo_kit`).
 - [security](#security)
   - [Host access_control](#host-access_control)
 - [Runtime settings (REQ-RUNTIME-004)](#runtime-settings-req-runtime-004)
+  - [Served by the port (may come from the database)](#served-by-the-port-may-come-from-the-database)
+  - [Every setting](#every-setting)
 - [admin (deprecated)](#admin-deprecated)
 - [Web servers](#web-servers)
 

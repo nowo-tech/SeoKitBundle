@@ -13,6 +13,7 @@
 - [Brand (spec 220 S6)](#brand-spec-220-s6)
 - [Runtime settings (REQ-RUNTIME-004)](#runtime-settings-req-runtime-004)
 - [AI security audit (REQ-SEC-004)](#ai-security-audit-req-sec-004)
+  - [Roles that open the admin to every account](#roles-that-open-the-admin-to-every-account)
 
 ## Reporting vulnerabilities
 
