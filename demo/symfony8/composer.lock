@@ -374,7 +374,7 @@
             "dist": {
                 "type": "path",
                 "url": "/var/seo-kit-bundle",
-                "reference": "c1d5ea236bf226124c4b2610a8b4b2ee06604c9d"
+                "reference": "8caa625a81171a7d6731d5047e518117ecf21af4"
             },
             "require": {
                 "doctrine/dbal": "^3.8.2 || ^4.0",
@@ -408,7 +408,7 @@
                 "doctrine/doctrine-bundle": "^2.13 || ^3.0",
                 "doctrine/orm": "^3.0",
                 "friendsofphp/php-cs-fixer": "^3.0",
-                "igor-php/igor-php": "^0.10.1 || ^0.12.0 || ^0.13.0",
+                "igor-php/igor-php": "^0.10.1 || ^0.12.0 || ^0.13.0 || ^0.14.0",
                 "nowo-tech/brand-contracts": "^1.0",
                 "nowo-tech/instance-settings-bundle": "^1.25",
                 "nowo-tech/phpstan-frankenphp": "^1.0",
@@ -620,16 +620,16 @@
         },
         {
             "name": "nowo-tech/transaction-doctrine",
-            "version": "v1.6.1",
+            "version": "v1.9.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nowo-tech/transaction-doctrine.git",
-                "reference": "2508e7689c0051c28ca8532a4cdf31ca7bfff311"
+                "reference": "d6a3176e8c09f10ef0f94223088c30f03fd51fd5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nowo-tech/transaction-doctrine/zipball/2508e7689c0051c28ca8532a4cdf31ca7bfff311",
-                "reference": "2508e7689c0051c28ca8532a4cdf31ca7bfff311",
+                "url": "https://api.github.com/repos/nowo-tech/transaction-doctrine/zipball/d6a3176e8c09f10ef0f94223088c30f03fd51fd5",
+                "reference": "d6a3176e8c09f10ef0f94223088c30f03fd51fd5",
                 "shasum": ""
             },
             "require": {
@@ -687,7 +687,8 @@
             },
             "autoload": {
                 "psr-4": {
-                    "Nowo\\TransactionDoctrine\\": "src/"
+                    "Nowo\\TransactionDoctrine\\": "src/",
+                    "Nowo\\TransactionDoctrine\\WriteUnit\\Dbal\\Dbal3\\": "compat/dbal3/"
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
@@ -725,8 +726,8 @@
                 "issues": "https://github.com/nowo-tech/transaction-doctrine/issues",
                 "source": "https://github.com/nowo-tech/transaction-doctrine"
             },
-            "time": "2026-11-18T23:35:00+00:00",
-            "published-time": "2026-11-18T23:37:46+00:00"
+            "time": "2026-11-21T17:23:37+00:00",
+            "published-time": "2026-11-21T17:27:22+00:00"
         },
         {
             "name": "nowo-tech/ui-kit-bundle",
