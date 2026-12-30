@@ -118,7 +118,7 @@ As an integrator, I compose CSP-safe JSON-LD graphs with typed nodes (`Organizat
 
 ## Success Criteria
 
-- **SC-001**: **120/120** production files under `src/` mapped in [`code-inventory.md`](code-inventory.md) (audited 2026-11-16; `git ls-files src | wc -l`).
+- **SC-001**: **128/128** production files under `src/` mapped in [`code-inventory.md`](code-inventory.md) (audited 2026-12-17; `git ls-files src | wc -l`).
 - **SC-002**: Configuration keys match `DependencyInjection/Configuration.php` and [`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md).
 - **SC-003**: PHPUnit passes with the project coverage floor; PHPStan (including the FrankenPHP rulesets) and PHP-CS-Fixer report no errors.
 - **SC-004**: Translation key parity across the 7 locales (FR-I18N-001).
